@@ -1,0 +1,129 @@
+{{define "host_form.html"}}
+<div class="p-6">
+    <h2 class="text-xl font-bold text-white mb-6">
+        {{if .IsNew}}Add New Host{{else}}Edit Host — {{.Entry.Host}}{{end}}
+    </h2>
+    <form {{if .IsNew}}
+            hx-post="/hosts"
+          {{else}}
+            hx-put="/hosts/{{.Entry.Host}}"
+          {{end}}
+          hx-target="#host-list" hx-swap="innerHTML"
+          hx-on::after-request="if(event.detail.successful) closeModal()">
+
+        <div class="grid grid-cols-2 gap-4">
+            <div class="col-span-2">
+                <label class="block text-sm font-medium text-gray-400 mb-1">Host *</label>
+                <input type="text" name="host" value="{{.Entry.Host}}" required
+                       {{if not .IsNew}}readonly class="w-full bg-gray-800/50 text-gray-500 border border-gray-700 rounded-lg px-3 py-2 text-sm cursor-not-allowed"
+                       {{else}}class="w-full bg-gray-800 text-white border border-gray-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                       {{end}}
+                       placeholder="my-server">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-400 mb-1">HostName</label>
+                <input type="text" name="hostname" value="{{.Entry.HostName}}"
+                       class="w-full bg-gray-800 text-white border border-gray-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                       placeholder="192.168.1.100">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-400 mb-1">User</label>
+                <input type="text" name="user" value="{{.Entry.User}}"
+                       class="w-full bg-gray-800 text-white border border-gray-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                       placeholder="root">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-400 mb-1">Port</label>
+                <input type="text" name="port" value="{{.Entry.Port}}"
+                       class="w-full bg-gray-800 text-white border border-gray-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                       placeholder="22">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-400 mb-1">IdentityFile</label>
+                <select name="identityfile" id="identityfile-select"
+                        onchange="var c=document.getElementById('identityfile-custom-wrap'); if(this.value==='__custom__'){c.classList.remove('hidden')}else{c.classList.add('hidden')}"
+                        class="w-full bg-gray-800 text-white border border-gray-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
+                    <option value="">— not set —</option>
+                    {{range .SSHKeys}}
+                    <option value="{{.PrivatePath}}" {{if eq $.Entry.IdentityFile .PrivatePath}}selected{{end}}>{{.PrivatePath}}</option>
+                    {{end}}
+                    {{if and .Entry.IdentityFile (not (keyInList .Entry.IdentityFile .SSHKeys))}}
+                    <option value="{{.Entry.IdentityFile}}" selected>{{.Entry.IdentityFile}}</option>
+                    {{end}}
+                    <option value="__custom__">Custom…</option>
+                </select>
+                <div id="identityfile-custom-wrap" class="hidden mt-2">
+                    <input type="text" name="identityfile_custom"
+                           class="w-full bg-gray-800 text-white border border-gray-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                           placeholder="~/.ssh/id_ed25519">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-400 mb-1">IdentitiesOnly</label>
+                <select name="identitiesonly"
+                        class="w-full bg-gray-800 text-white border border-gray-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
+                    <option value="" {{if eq .Entry.IdentitiesOnly ""}}selected{{end}}>— not set —</option>
+                    <option value="yes" {{if eq .Entry.IdentitiesOnly "yes"}}selected{{end}}>yes</option>
+                    <option value="no" {{if eq .Entry.IdentitiesOnly "no"}}selected{{end}}>no</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-400 mb-1">ProxyJump</label>
+                <input type="text" name="proxyjump" value="{{.Entry.ProxyJump}}"
+                       class="w-full bg-gray-800 text-white border border-gray-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                       placeholder="bastion-host">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-400 mb-1">ForwardAgent</label>
+                <select name="forwardagent"
+                        class="w-full bg-gray-800 text-white border border-gray-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
+                    <option value="" {{if eq .Entry.ForwardAgent ""}}selected{{end}}>— not set —</option>
+                    <option value="yes" {{if eq .Entry.ForwardAgent "yes"}}selected{{end}}>yes</option>
+                    <option value="no" {{if eq .Entry.ForwardAgent "no"}}selected{{end}}>no</option>
+                </select>
+            </div>
+
+            <div class="col-span-2">
+                <label class="block text-sm font-medium text-gray-400 mb-1">Description</label>
+                <input type="text" name="description" value="{{.Description}}"
+                       class="w-full bg-gray-800 text-white border border-gray-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                       placeholder="Brief description of this host">
+            </div>
+
+            <div class="col-span-2">
+                <label class="block text-sm font-medium text-gray-400 mb-1">Tags</label>
+                <input type="text" name="tags" value="{{.Tags}}"
+                       class="w-full bg-gray-800 text-white border border-gray-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                       placeholder="production, web, staging">
+                <p class="text-xs text-gray-500 mt-1">Comma-separated labels to organize your hosts.</p>
+            </div>
+
+            <div class="col-span-2">
+                <label class="block text-sm font-medium text-gray-400 mb-1">Password</label>
+                <input type="password" name="password"
+                       class="w-full bg-gray-800 text-white border border-gray-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                       placeholder="Optional — stored encrypted for key setup">
+                <p class="text-xs text-gray-500 mt-1">Saved locally with AES-256-GCM encryption. Used to auto-fill password during key setup.</p>
+            </div>
+        </div>
+
+        <div class="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-800">
+            <button type="button" onclick="closeModal()"
+                    class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg border border-gray-600 transition-colors text-sm">
+                Cancel
+            </button>
+            <button type="submit"
+                    class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors text-sm font-medium">
+                {{if .IsNew}}Create{{else}}Save{{end}}
+            </button>
+        </div>
+    </form>
+</div>
+{{end}}

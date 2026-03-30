@@ -1,0 +1,84 @@
+{{define "layout"}}
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>sshcm — SSH Config Manager</title>
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: { extend: {} }
+        }
+    </script>
+    <style>
+        .modal-backdrop {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+        }
+    </style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen">
+    {{template "content" .}}
+    <div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop"
+         onclick="if(event.target===this)closeModal()">
+        <div id="modal-content" class="bg-gray-900 rounded-xl shadow-2xl border border-gray-700 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        </div>
+    </div>
+    <script>
+        function openModal() {
+            document.getElementById('modal').classList.remove('hidden');
+            document.getElementById('modal').classList.add('flex');
+        }
+        function closeModal() {
+            document.getElementById('modal').classList.add('hidden');
+            document.getElementById('modal').classList.remove('flex');
+        }
+        document.body.addEventListener('htmx:afterSwap', function(e) {
+            if (e.detail.target.id === 'modal-content') {
+                openModal();
+            }
+        });
+        document.body.addEventListener('showModal', function() {
+            openModal();
+        });
+        document.body.addEventListener('closeModal', function() {
+            closeModal();
+        });
+        function toggleDropdown(btn) {
+            var dd = btn.nextElementSibling;
+            var wasHidden = dd.classList.contains('hidden');
+            closeDropdowns(dd);
+            if (!wasHidden) {
+                dd.classList.add('hidden');
+                return;
+            }
+            // Use fixed positioning to escape overflow-hidden
+            var rect = btn.getBoundingClientRect();
+            dd.style.position = 'fixed';
+            dd.style.left = 'auto';
+            dd.style.right = (window.innerWidth - rect.right) + 'px';
+            var spaceBelow = window.innerHeight - rect.bottom;
+            if (spaceBelow < 80) {
+                dd.style.top = (rect.top - dd.scrollHeight - 4) + 'px';
+            } else {
+                dd.style.top = (rect.bottom + 4) + 'px';
+            }
+            dd.classList.remove('hidden');
+        }
+        function closeDropdowns(except) {
+            document.querySelectorAll('.action-dropdown').forEach(function(d) {
+                if (d !== except) d.classList.add('hidden');
+            });
+        }
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.action-dropdown') && !e.target.matches('[onclick*="toggleDropdown"]')) {
+                closeDropdowns();
+            }
+        });
+    </script>
+</body>
+</html>
+{{end}}

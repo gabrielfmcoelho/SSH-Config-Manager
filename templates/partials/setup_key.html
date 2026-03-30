@@ -1,0 +1,140 @@
+{{define "setup_key.html"}}
+<div class="p-6" id="setup-key-modal">
+    {{if .Success}}
+    <div class="mb-4 p-4 bg-emerald-900/30 border border-emerald-700 rounded-lg">
+        <p class="text-emerald-400 font-medium">Key setup completed successfully!</p>
+        <p class="text-gray-400 text-sm mt-1">
+            Public key has been copied to <span class="font-mono text-gray-300">{{.Entry.HostName}}</span>.
+            {{if .Generated}}A new keypair was generated and the SSH config was updated.{{end}}
+        </p>
+    </div>
+    <div class="flex justify-end pt-4 border-t border-gray-800">
+        <button type="button"
+                hx-get="/hosts" hx-target="#host-list" hx-swap="innerHTML"
+                onclick="closeModal()"
+                class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors text-sm font-medium">
+            Done
+        </button>
+    </div>
+    {{else}}
+    <h2 class="text-xl font-bold text-white mb-2">Setup SSH Key</h2>
+    <p class="text-gray-400 text-sm mb-6">
+        Configure key-based authentication for
+        <span class="font-mono text-blue-400 font-semibold">{{.Entry.Host}}</span>
+        ({{.Entry.HostName}})
+    </p>
+
+    {{if .Error}}
+    <div class="mb-4 p-4 bg-red-900/30 border border-red-700 rounded-lg">
+        <p class="text-red-400 text-sm">{{.Error}}</p>
+    </div>
+    {{end}}
+
+    <form hx-post="/hosts/{{.Entry.Host}}/setup-key"
+          hx-target="#modal-content" hx-swap="innerHTML">
+
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-400 mb-1">User</label>
+                <input type="text" name="user" value="{{.Entry.User}}" required
+                       class="w-full bg-gray-800 text-white border border-gray-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                       placeholder="root">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-400 mb-1">Password</label>
+                {{if .HasPassword}}
+                <div id="saved-pw-badge">
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-900/40 text-emerald-400 border border-emerald-700">
+                            Using saved password
+                        </span>
+                        <button type="button" onclick="togglePasswordOverride()"
+                                class="text-xs text-blue-400 hover:text-blue-300 underline">Override</button>
+                    </div>
+                    <input type="hidden" name="use_saved_password" id="use-saved-pw" value="true">
+                </div>
+                <div id="pw-override-field" class="hidden">
+                    <input type="password" name="password"
+                           class="w-full bg-gray-800 text-white border border-gray-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                           placeholder="Enter a different password">
+                    <button type="button" onclick="togglePasswordOverride()"
+                            class="text-xs text-gray-400 hover:text-gray-300 underline mt-1">Use saved password</button>
+                </div>
+                {{else}}
+                <input type="password" name="password" required
+                       class="w-full bg-gray-800 text-white border border-gray-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                       placeholder="Enter password for initial connection">
+                {{end}}
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-400 mb-2">Key Mode</label>
+                <div class="flex gap-4">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="mode" value="generate" checked
+                               onchange="document.getElementById('existing-key-field').classList.add('hidden')"
+                               class="text-blue-500 focus:ring-blue-500 bg-gray-800 border-gray-600">
+                        <span class="text-sm text-gray-300">Generate new key</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="mode" value="existing"
+                               onchange="document.getElementById('existing-key-field').classList.remove('hidden')"
+                               class="text-blue-500 focus:ring-blue-500 bg-gray-800 border-gray-600">
+                        <span class="text-sm text-gray-300">Use existing key</span>
+                    </label>
+                </div>
+            </div>
+
+            <div id="existing-key-field" class="hidden">
+                <label class="block text-sm font-medium text-gray-400 mb-1">Private Key Path</label>
+                <select name="existing_key_path" id="existing-key-select"
+                        onchange="var c=document.getElementById('existing-key-custom-wrap'); if(this.value==='__custom__'){c.classList.remove('hidden')}else{c.classList.add('hidden')}"
+                        class="w-full bg-gray-800 text-white border border-gray-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
+                    <option value="">— select key —</option>
+                    {{range .SSHKeys}}
+                    <option value="{{.PrivatePath}}">{{.PrivatePath}}</option>
+                    {{end}}
+                    <option value="__custom__">Custom…</option>
+                </select>
+                <div id="existing-key-custom-wrap" class="hidden mt-2">
+                    <input type="text" name="existing_key_path_custom"
+                           class="w-full bg-gray-800 text-white border border-gray-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                           placeholder="~/.ssh/id_ed25519">
+                </div>
+                <p class="text-xs text-gray-500 mt-1">The .pub file must exist alongside it</p>
+            </div>
+        </div>
+
+        <div class="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-800">
+            <button type="button" onclick="closeModal()"
+                    class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg border border-gray-600 transition-colors text-sm">
+                Cancel
+            </button>
+            <button type="submit"
+                    class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors text-sm font-medium">
+                Setup Key
+            </button>
+        </div>
+    </form>
+
+    <script>
+    function togglePasswordOverride() {
+        var badge = document.getElementById('saved-pw-badge');
+        var field = document.getElementById('pw-override-field');
+        var hidden = document.getElementById('use-saved-pw');
+        if (field.classList.contains('hidden')) {
+            badge.classList.add('hidden');
+            field.classList.remove('hidden');
+            hidden.value = 'false';
+        } else {
+            badge.classList.remove('hidden');
+            field.classList.add('hidden');
+            hidden.value = 'true';
+            field.querySelector('input[type=password]').value = '';
+        }
+    }
+    </script>
+    {{end}}
+</div>
+{{end}}
